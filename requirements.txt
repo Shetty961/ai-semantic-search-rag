@@ -1,6 +1,6 @@
 
 # Numerical computations
-numpy
-
+numpycd ..
 # Ollama Python integration
 ollama
+chromadb

@@ -42,3 +42,9 @@ dist/
 # Local databases and generated data
 chroma_db/
 data/
+
+# Generated embedding index files
+*.npz
+
+# ChromaDB local database
+phase-3-vector-database/chroma_db/

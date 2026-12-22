@@ -1,70 +1,124 @@
 
 import ollama
 import numpy as np
+from pathlib import Path
 
-
-# --------------------------------
-# STEP 1: DOCUMENT COLLECTION
-# --------------------------------
+# Index location
+INDEX_PATH = Path(__file__).parent / "document_index.npz"
 
 documents = [
     "FastAPI is a Python framework for building APIs.",
-    "Redis is an in-memory data store used to cache API responses. "
-    "It stores frequently requested data in memory so applications "
-    "can retrieve information faster and reduce database queries.",
+    "Redis is an in-memory data store used to cache API responses. It stores frequently requested data in memory so applications can retrieve information faster and reduce database queries.",
     "Docker packages applications into containers.",
     "Python is widely used for machine learning.",
     "GitHub Actions automates software deployment.",
     "Vector embeddings represent text as numerical vectors.",
     "Flask is a lightweight Python web framework.",
-    "ChromaDB is a vector database used to store embeddings."
+    "ChromaDB is a vector database used to store embeddings.",
+    "PostgreSQL is a relational database used to store structured data."
 ]
 
 
-# --------------------------------
-# STEP 2: GENERATE EMBEDDINGS
-# --------------------------------
-
 def generate_embeddings(texts):
-
-    # Nomic retrieval instruction for documents
-    inputs = [
-        "search_document: " + text
-        for text in texts
-    ]
+    inputs = ["search_document: " + text for text in texts]
 
     response = ollama.embed(
         model="nomic-embed-text",
         input=inputs
     )
 
-    embeddings = np.array(response["embeddings"])
+    return np.array(response["embeddings"])
 
-    return embeddings
-
-
-# --------------------------------
-# STEP 3: NORMALIZE VECTORS
-# --------------------------------
 
 def normalize_embeddings(embeddings):
+    norms = np.linalg.norm(embeddings, axis=1, keepdims=True)
+    return embeddings / np.maximum(norms, 1e-12)
 
-    norms = np.linalg.norm(
-        embeddings,
-        axis=1,
-        keepdims=True
+
+def save_index(documents, embeddings):
+    np.savez(
+        INDEX_PATH,
+        documents=np.array(documents),
+        embeddings=embeddings
     )
+    print("Document index saved!")
 
-    return embeddings / norms
+
+def load_index():
+    data = np.load(INDEX_PATH, allow_pickle=False)
+
+    documents = data["documents"].tolist()
+    embeddings = data["embeddings"]
+
+    return documents, embeddings
 
 
-# --------------------------------
-# STEP 4: SEMANTIC SEARCH
-# --------------------------------
+def update_index(current_documents):
+
+    # Remove duplicate documents from the current collection
+    current_documents = list(dict.fromkeys(current_documents))
+
+    if INDEX_PATH.exists():
+
+        print("Loading existing document index...")
+
+        existing_documents, existing_embeddings = load_index()
+
+        # Identify documents that are not already indexed
+        existing_set = set(existing_documents)
+
+        new_documents = [
+            doc for doc in current_documents
+            if doc not in existing_set
+        ]
+
+        if new_documents:
+
+            print(f"Found {len(new_documents)} new document(s).")
+
+            # Generate embeddings only for new documents
+            new_embeddings = generate_embeddings(new_documents)
+
+            # Normalize new embeddings
+            new_embeddings = normalize_embeddings(new_embeddings)
+
+            # Combine old and new embeddings
+            updated_embeddings = np.vstack([
+                existing_embeddings,
+                new_embeddings
+            ])
+
+            updated_documents = existing_documents + new_documents
+
+            # Save updated index
+            save_index(updated_documents, updated_embeddings)
+
+            print("Index updated successfully!")
+
+            return updated_documents, updated_embeddings
+
+        else:
+
+            print("No new documents found.")
+            print("Using existing index.")
+
+            return existing_documents, existing_embeddings
+
+    else:
+
+        print("No existing index found.")
+        print("Generating embeddings for all documents...")
+
+        embeddings = generate_embeddings(current_documents)
+        embeddings = normalize_embeddings(embeddings)
+
+        save_index(current_documents, embeddings)
+
+        return current_documents, embeddings
+
+
 
 def semantic_search(query, documents, embeddings, top_k=3):
-
-    # Generate query embedding
     query_input = "search_query: " + query
 
     response = ollama.embed(
@@ -72,26 +126,18 @@ def semantic_search(query, documents, embeddings, top_k=3):
         input=query_input
     )
 
-    query_embedding = np.array(
-        response["embeddings"][0]
+    query_embedding = np.array(response["embeddings"][0])
+    query_embedding = query_embedding / max(
+        np.linalg.norm(query_embedding), 1e-12
     )
 
-    # Normalize query vector
-    query_embedding = query_embedding / np.linalg.norm(
-        query_embedding
-    )
-
-    # Calculate cosine similarities
     similarities = embeddings @ query_embedding
 
-    # Get indices of highest scores
     top_indices = np.argsort(similarities)[::-1][:top_k]
 
-    # Return results
     results = []
 
     for index in top_indices:
-
         results.append({
             "document": documents[index],
             "score": float(similarities[index])
@@ -100,24 +146,17 @@ def semantic_search(query, documents, embeddings, top_k=3):
     return results
 
 
-# --------------------------------
-# STEP 5: EXECUTION
-# --------------------------------
 
-print("Generating document embeddings...")
 
-document_embeddings = generate_embeddings(documents)
+# Main program
 
-document_embeddings = normalize_embeddings(
-    document_embeddings
-)
+documents, document_embeddings = update_index(documents)
 
-print("Document embeddings generated!")
+print("\nIndex ready!")
+print("Total documents:", len(documents))
 print("Embedding shape:", document_embeddings.shape)
 
-
-# User query
-query = "How can I cache frequently requested API responses to reduce response time?"
+query = input("\nEnter your search query: ")
 
 results = semantic_search(
     query,
@@ -126,12 +165,9 @@ results = semantic_search(
     top_k=3
 )
 
-
-print("\nSearch Query:", query)
-print("\nTop 3 Search Results:\n")
+print("\nTop search results:\n")
 
 for rank, result in enumerate(results, start=1):
-
     print(f"Rank: {rank}")
     print(f"Document: {result['document']}")
     print(f"Similarity: {result['score']:.4f}")

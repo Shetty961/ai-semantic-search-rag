@@ -35,7 +35,7 @@ The project explores how AI systems understand text meaning, retrieve relevant i
 - [x] Generate vector embeddings using Ollama.
 - [x] Understand embedding dimensions.
 - [x] Implement cosine similarity.
-- [ ] Explore similarity between different text inputs.
+- [x] Explore similarity between different text inputs.
 
 [View Phase 1](./phase-1-ai-semantic-search/)
 

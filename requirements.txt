@@ -1,0 +1,6 @@
+
+# Numerical computations
+numpy
+
+# Ollama Python integration
+ollama

@@ -37,7 +37,7 @@ The project explores how AI systems understand text meaning, retrieve relevant i
 - [x] Implement cosine similarity.
 - [x] Explore similarity between different text inputs.
 
-[View Phase 1 Documentation](./Phase1-ai-semantic-search/README.md)
+[View Phase 1 Documentation](./phase-1-ai-semantic-search/README.md)
 
 ### Phase 2: Semantic Search Engine
 **Status: Not Started**

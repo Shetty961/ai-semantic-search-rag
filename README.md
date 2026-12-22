@@ -42,22 +42,22 @@ The project explores how AI systems understand text meaning, retrieve relevant i
 ### Phase 2: Semantic Search Engine
 **Status: Not Started**
 
-- [ ] Create a document collection.
-- [ ] Generate document embeddings.
-- [ ] Implement semantic search.
-- [ ] Retrieve Top-K relevant documents.
-- [ ] Rank documents based on similarity.
+- [x] Create a document collection.
+- [x] Generate document embeddings.
+- [x] Implement semantic search.
+- [x] Retrieve Top-K relevant documents.
+- [x] Rank documents based on similarity.
 
 [View Phase 2](./phase-2-semantic-search-engine/)
 
 ### Phase 3: Vector Database
 **Status: Not Started**
 
-- [ ] Understand vector database architecture.
-- [ ] Integrate ChromaDB.
-- [ ] Store embeddings persistently.
-- [ ] Perform similarity searches.
-- [ ] Implement metadata filtering.
+- [x] Understand vector database architecture.
+- [x] Integrate ChromaDB.
+- [x] Store embeddings persistently.
+- [x] Perform similarity searches.
+- [x] Implement metadata filtering.
 
 [View Phase 3](./phase-3-vector-database/)
 
